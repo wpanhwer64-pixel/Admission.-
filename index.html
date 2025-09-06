@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admission Form</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f9;
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 800px;
+      margin: auto;
+      background: #fff;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .form-group {
+      margin-bottom: 15px;
+    }
+    label {
+      font-weight: bold;
+      display: block;
+      margin-bottom: 6px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    .photo-preview {
+      margin-top: 10px;
+      text-align: center;
+    }
+    .photo-preview img {
+      max-width: 150px;
+      border-radius: 8px;
+      border: 2px solid #ddd;
+      display: none;
+    }
+    .course-buttons {
+      display: flex;
+      justify-content: center;
+      margin: 20px 0;
+      gap: 10px;
+    }
+    .course-buttons button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      background: #007bff;
+      color: #fff;
+      cursor: pointer;
+    }
+    .course-buttons button.active {
+      background: #0056b3;
+    }
+    .course-section {
+      display: none;
+    }
+    .course-section.active {
+      display: block;
+    }
+    .btn {
+      background: #28a745;
+      color: #fff;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+      margin-top: 15px;
+    }
+    .btn:hover {
+      background: #218838;
+    }
+    .btn-pdf {
+      background: #dc3545;
+    }
+    .btn-pdf:hover {
+      background: #a71d2a;
+    }
+    .success-message {
+      display: none;
+      text-align: center;
+      padding: 15px;
+      margin-top: 15px;
+      border-radius: 6px;
+      background: #d4edda;
+      color: #155724;
+      font-weight: bold;
+    }
+    .success-message.active {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Admission Form</h1>
+    <form id="admissionForm">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="name" required>
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="email" required>
+      </div>
+      <div class="form-group">
+        <label>Phone Number</label>
+        <input type="tel" id="phone" pattern="^[0-9]{10,15}$" placeholder="Enter valid number" required>
+      </div>
+      <div class="form-group">
+        <label>Upload Photo</label>
+        <input type="file" id="photo" accept="image/*">
+        <div class="photo-preview">
+          <img id="preview" alt="Preview">
+        </div>
+      </div>
+
+      <!-- Course selection -->
+      <div class="course-buttons">
+        <button type="button" data-course="computer" class="active">Computer</button>
+        <button type="button" data-course="language">Language</button>
+        <button type="button" data-course="coaching">Coaching</button>
+      </div>
+
+      <div id="computer" class="course-section active">
+        <label>Select Computer Course</label>
+        <select id="computerCourse">
+          <option value="MS Office">MS Office</option>
+          <option value="Web Development">Web Development</option>
+        </select>
+      </div>
+
+      <div id="language" class="course-section">
+        <label>Select Language Course</label>
+        <select id="languageCourse">
+          <option value="English">English</option>
+          <option value="Arabic">Arabic</option>
+        </select>
+      </div>
+
+      <div id="coaching" class="course-section">
+        <label>Select Coaching Class</label>
+        <select id="coachingCourse">
+          <option value="9th Class">9th Class</option>
+          <option value="10th Class">10th Class</option>
+        </select>
+      </div>
+
+      <button type="submit" class="btn">Submit</button>
+      <button type="button" id="downloadPdf" class="btn btn-pdf">Download PDF</button>
+
+      <div class="success-message" id="successMessage">✅ Message sent successfully!</div>
+    </form>
+  </div>
+
+  <!-- Hidden content for PDF -->
+  <div id="pdfContent" style="display:none;">
+    <h2>Admission Form Details</h2>
+    <p><b>Name:</b> <span id="pdf-name"></span></p>
+    <p><b>Email:</b> <span id="pdf-email"></span></p>
+    <p><b>Phone:</b> <span id="pdf-phone"></span></p>
+    <p><b>Selected Course:</b> <span id="pdf-course"></span></p>
+    <img id="pdf-photo" src="" alt="Photo" style="max-width:150px; margin-top:10px;">
+  </div>
+
+  <script>
+    const form = document.getElementById('admissionForm');
+    const preview = document.getElementById('preview');
+    const photo = document.getElementById('photo');
+    const courseButtons = document.querySelectorAll('.course-buttons button');
+    const sections = document.querySelectorAll('.course-section');
+    const successMessage = document.getElementById('successMessage');
+
+    // Preview photo
+    photo.addEventListener('change', function () {
+      const file = this.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = e => {
+          preview.src = e.target.result;
+          preview.style.display = "block";
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    // Switch course
+    courseButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        courseButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        sections.forEach(s => s.classList.remove('active'));
+        document.getElementById(btn.dataset.course).classList.add('active');
+      });
+    });
+
+    // Update PDF content
+    function updatePdfContent() {
+      document.getElementById('pdf-name').textContent = document.getElementById('name').value;
+      document.getElementById('pdf-email').textContent = document.getElementById('email').value;
+      document.getElementById('pdf-phone').textContent = document.getElementById('phone').value;
+
+      const activeBtn = document.querySelector('.course-buttons button.active');
+      let course = "";
+      if (activeBtn.dataset.course === "computer") course = document.getElementById('computerCourse').value;
+      if (activeBtn.dataset.course === "language") course = document.getElementById('languageCourse').value;
+      if (activeBtn.dataset.course === "coaching") course = document.getElementById('coachingCourse').value;
+      document.getElementById('pdf-course').textContent = course;
+
+      if (preview.src) {
+        document.getElementById('pdf-photo').src = preview.src;
+      } else {
+        document.getElementById('pdf-photo').src = "";
+        document.getElementById('pdf-photo').alt = "No photo uploaded";
+      }
+    }
+
+    // Submit form
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
+      updatePdfContent();
+      successMessage.classList.add('active');
+      setTimeout(() => {
+        successMessage.classList.remove('active');
+        form.reset();
+        preview.style.display = "none";
+        // Reset to default course
+        courseButtons.forEach(b => b.classList.remove('active'));
+        document.querySelector('[data-course="computer"]').classList.add('active');
+        sections.forEach(s => s.classList.remove('active'));
+        document.getElementById('computer').classList.add('active');
+      }, 2000);
+    });
+
+    // Download PDF
+    document.getElementById('downloadPdf').addEventListener('click', function () {
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
+      updatePdfContent();
+      const element = document.getElementById('pdfContent');
+      const opt = {
+        margin: 10,
+        filename: 'application_form.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+      html2pdf().set(opt).from(element).save();
+    });
+  </script>
+</body>
+</html>
